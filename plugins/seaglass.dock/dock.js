@@ -34,6 +34,28 @@ function groupByWorkspace(windows, activeWs) {
   return groups
 }
 
+// The workspaces that are a group in the dock of any monitor, each once, in order.
+function shownWorkspaces(windows, activeIds) {
+  return windows.map(function (w) { return w.ws }).concat(activeIds)
+    .filter(function (ws, i, all) { return ws > 0 && all.indexOf(ws) === i })
+    .sort(function (a, b) { return a - b })
+}
+
+// "1 scrolling\n2 dwindle" to { 1: "scrolling", 2: "dwindle" }.
+function parseLayouts(text) {
+  var layouts = {}
+  text.split("\n").forEach(function (line) {
+    var part = /^(\d+) (\w+)$/.exec(line)
+    if (part) layouts[part[1]] = part[2]
+  })
+  return layouts
+}
+
+function layoutTip(lang, layout, label, active) {
+  var name = text(lang, layout) || layout
+  return text(lang, active ? "nextLayout" : "layout").replace("%1", label).replace("%2", name)
+}
+
 // The window a click goes to: the first one, or the next if one has focus.
 function nextAddress(addresses, focused) {
   return addresses[(addresses.indexOf(focused) + 1) % addresses.length]
@@ -60,7 +82,9 @@ function pinClaims(pin, id, categories) {
 }
 
 var strings = {
-  en: { tip: "%1 · workspace %2", minimized: "%1 · minimized", empty: "Workspace %1 · empty", pin: "Keep in dock", unpin: "Remove from dock", apps: "All apps", open: "New window", close: "Close window" },
-  nl: { tip: "%1 · workspace %2", minimized: "%1 · geminimaliseerd", empty: "Workspace %1 · leeg", pin: "Vastzetten in dock", unpin: "Losmaken van dock", apps: "Alle apps", open: "Nieuw venster", close: "Venster sluiten" }
+  en: { tip: "%1 · workspace %2", minimized: "%1 · minimized", empty: "Workspace %1 · empty", pin: "Keep in dock", unpin: "Remove from dock", apps: "All apps", open: "New window", close: "Close window",
+    dwindle: "tiling", scrolling: "scrolling", floating: "floating", layout: "Workspace %1 · %2", nextLayout: "Workspace %1 · %2 · click for the next layout" },
+  nl: { tip: "%1 · workspace %2", minimized: "%1 · geminimaliseerd", empty: "Workspace %1 · leeg", pin: "Vastzetten in dock", unpin: "Losmaken van dock", apps: "Alle apps", open: "Nieuw venster", close: "Venster sluiten",
+    dwindle: "tegelen", scrolling: "scrollen", floating: "zwevend", layout: "Workspace %1 · %2", nextLayout: "Workspace %1 · %2 · klik voor de volgende" }
 }
 function text(lang, key) { return (strings[lang] || strings.en)[key] }

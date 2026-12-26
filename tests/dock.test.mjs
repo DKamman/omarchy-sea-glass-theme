@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const source = readFileSync(new URL('../plugins/seaglass.dock/dock.js', import.meta.url), 'utf8').replace('.pragma library', '')
-const dock = new Function(source + '; return { groupByWorkspace, minimizedFrom, nextAddress, parsePins, togglePin, pinClaims }')()
+const dock = new Function(source + '; return { groupByWorkspace, minimizedFrom, nextAddress, parsePins, togglePin, pinClaims, shownWorkspaces, parseLayouts, layoutTip }')()
 const win = (appId, address, ws) => ({ appId, address, ws })
 
 test('groups open apps per workspace, one icon per app', () => {
@@ -52,4 +52,18 @@ test("Omarchy's Terminal pin claims any terminal, other pins only their own app"
   assert.ok(!dock.pinClaims('omarchy-terminal', 'firefox', ['WebBrowser']))
   assert.ok(dock.pinClaims('firefox', 'firefox', ['WebBrowser']))
   assert.ok(!dock.pinClaims('firefox', 'chromium', ['WebBrowser']))
+})
+
+test('asks the layout of every workspace in the dock once', () => {
+  assert.deepEqual(dock.shownWorkspaces([win('foot', 'a', 12), win('foot', 'b', 2), win('foot', 'c', 2), win('foot', 'd', -98)], [1, 12, 0]), [1, 2, 12])
+})
+
+test('reads the layouts, and leaves out what it does not understand', () => {
+  assert.deepEqual(dock.parseLayouts('1 scrolling\n12 floating\n3 \n'), { 1: 'scrolling', 12: 'floating' })
+  assert.deepEqual(dock.parseLayouts(''), {})
+})
+
+test('names the layout, also one it does not know', () => {
+  assert.equal(dock.layoutTip('nl', 'scrolling', 2, false), 'Workspace 2 · scrollen')
+  assert.equal(dock.layoutTip('en', 'master', 2, false), 'Workspace 2 · master')
 })
