@@ -50,6 +50,11 @@ say "Restoring your settings"
 cp "$SHELL_JSON" "$SHELL_JSON.sea-glass" # in case you changed the bar since
 cat "$BACKUP/shell.json" >"$SHELL_JSON"
 if [[ -f $LOOKNFEEL ]]; then sed -i -E 's/^(\s*)-- seaglass: /\1/' "$LOOKNFEEL"; fi
+# Layouts you gave to other workspaces since then stay.
+LAYOUTS="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/workspace-layouts"
+for f in "$BACKUP"/layouts/*.lua; do
+  [[ ! -f $f ]] || install -Dm644 "$f" "$LAYOUTS/${f##*/}"
+done
 value=$(saved dock); [[ -z $value ]] || omarchy dock visibility "$value" >/dev/null || true
 value=$(saved transparency); [[ -z $value ]] || omarchy hyprland window transparency "$value" >/dev/null || true
 value=$(saved corners); [[ -z $value ]] || omarchy hyprland corners "$value" >/dev/null || true

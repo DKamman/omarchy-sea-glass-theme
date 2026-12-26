@@ -22,6 +22,7 @@ cd omarchy-sea-glass-theme
 - **Glass.** The launcher, menus, bar dropdowns, notifications and terminal are frosted and see-through. Apps such as Firefox stay solid. One soft off-white light falls in from the top right. Windows, the launcher and dropdowns cast a soft dark shadow; notifications do not, because Omarchy cuts them off right at the card.
 - **Wallpapers.** Sea glass in teal, and a second one in red. Super+Ctrl+Space switches between them.
 - **Windows.** 10px macOS-like corners, no gap at the screen edge, 4px between windows.
+- **Scrolling layout** as the default. Super+L still gives a single workspace another layout. See below.
 - **Title bars**, if you turn them on. One on every window, tiled ones too, with minimize, tile or float, maximize and close. Bar and app are one pane of glass. See below.
 - **Bar.** No background, white icons, and a dark gradient behind it.
 - **Dock.** A button for all apps, then your pinned apps, then a group per workspace with its open apps. Click a group to go to that workspace and an app to go to its window. Right-click an app to pin it, unpin it, or close its window. The pins are the ones from Omarchy's own dock. The dock hides when windows are open; touch the bottom edge to bring it back. A minimized window (Super+M) stays there, dimmed, with the workspace it came from; click it to get it back.
@@ -47,6 +48,21 @@ cd omarchy-sea-glass-theme
 | `design/lock.html` | The same for the lock screen and the unlock animation |
 | `design/wallpaper-red.html` | Draws the red wallpaper |
 | `tests/` | `node --test tests/*.test.mjs` |
+
+## Layout and keys
+
+| Keys | What they do | In Omarchy |
+| --- | --- | --- |
+| Super, by itself | The Omarchy menu | Super+Space |
+| Super+Space | All apps | Super+Alt+Space, which still works |
+| Super+= | Next width: 1/4, 1/3, 1/2, 2/3, 3/4, the whole screen, and round again | 100 pixels at a time |
+| Super+- | The same, backwards | 100 pixels at a time |
+
+- The menu opens when you let go of Super, and not if you used another key, a click or the wheel with it.
+- The widths work in every layout. In the tiling layout a window next to another can't fill the screen; it then gets as wide as it can.
+- A window alone on a workspace keeps its own width, in the middle, as in Niri. To let it always fill the screen, put `hl.config({ scrolling = { fullscreen_on_one_column = true } })` in `~/.config/hypr/looknfeel.lua`. The keys then do nothing for a window that is alone.
+- The first install sets aside a default layout you had chosen, and `./uninstall.sh` puts it back. A default you choose afterwards, in Omarchy's menu, stays through updates.
+- All of this is in `theme/hyprland.lua`, so another theme has Omarchy's keys and layout again. Your own `~/.config/hypr/bindings.lua` loads later: use `o.rebind` there to change a key.
 
 ## The lock screen, and how to get Omarchy's back
 

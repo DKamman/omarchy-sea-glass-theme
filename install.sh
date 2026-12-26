@@ -31,6 +31,7 @@ TITLEBAR="$HOME/.local/lib/sea-glass/titlebar.so"
 TITLEBAR_CHOICE="$HOME/.config/sea-glass/titlebar"
 TITLEBAR_LOADING="$HOME/.local/state/sea-glass/titlebar-loading"
 BACKUP="$HOME/.local/state/sea-glass/backup"
+LAYOUTS="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/workspace-layouts"
 
 say() { printf '\033[1m==>\033[0m %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
@@ -96,6 +97,7 @@ check() {
   report() { if "${@:2}" >/dev/null 2>&1; then echo "ok       $1"; else echo "MISSING  $1"; ok=1; fi; }
   echo "Hyprland $(hyprland_version)"
   report "theme files" test -f "$THEME_DIR/hyprland.lua"
+  echo "Layout of workspaces without one of their own: $(omarchy hyprland workspace layout default)"
   report "font Inter" sh -c 'fc-list :family=Inter | grep -q .'
   report "font rule for the shell" test -f "$FONT_RULE"
   echo "Glass: $(glass)"
@@ -211,6 +213,20 @@ fi
 # Your own looknfeel.lua loads after the theme and would win.
 if [[ -f $LOOKNFEEL ]]; then
   sed -i -E 's/^(\s*)((gaps_in|gaps_out|border_size|rounding|rounding_power)\s*=.*)$/\1-- seaglass: \2/' "$LOOKNFEEL"
+fi
+
+# The theme makes scrolling the default layout, but one you chose before in Omarchy's
+# menu or in looknfeel.lua would win. Set aside once, so a default you choose from now
+# on stays. The layouts of single workspaces are saved too, and keep working.
+if [[ ! -d $BACKUP/layouts ]]; then
+  rm -rf "$BACKUP/layouts.new"
+  mkdir -p "$BACKUP/layouts.new"
+  for f in "$LAYOUTS"/*.lua; do
+    [[ ! -f $f ]] || cp "$f" "$BACKUP/layouts.new/"
+  done
+  mv "$BACKUP/layouts.new" "$BACKUP/layouts"
+  rm -f "$LAYOUTS/default.lua"
+  [[ ! -f $LOOKNFEEL ]] || sed -i -E 's/^(\s*)(layout\s*=\s*"[a-z]+"\s*,?\s*(--.*)?)$/\1-- seaglass: \2/' "$LOOKNFEEL"
 fi
 omarchy hyprland window transparency opaque >/dev/null
 omarchy hyprland corners theme >/dev/null

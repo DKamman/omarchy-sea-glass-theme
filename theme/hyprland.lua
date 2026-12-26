@@ -36,10 +36,19 @@ hl.config({
     gaps_out = 0,
     gaps_in = 2, -- counted per window, so 4px between two windows
     border_size = 1,
+    -- For every workspace without a layout of its own. Super + L still sets those,
+    -- and so does a default chosen in Omarchy's menu: both load after this.
+    layout = "scrolling",
     col = {
       active_border = rim,
       inactive_border = rim_inactive,
     },
+  },
+  scrolling = {
+    column_width = 0.5,
+    -- A window alone on a workspace keeps its own width too, in the middle. With
+    -- this on it always fills the screen, and Super + = would do nothing there.
+    fullscreen_on_one_column = false,
   },
   group = {
     col = {
@@ -144,6 +153,89 @@ function seaglass.minimize(address)
 end
 hl.unbind("SUPER + M")
 hl.bind("SUPER + M", function() seaglass.minimize() end, { description = "Minimize window to the dock" })
+
+-- Super + = and Super + - step a window through fixed parts of the screen's width,
+-- and go round at the end, in place of Omarchy's 100 pixels at a time.
+local WIDTHS = { 1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4, 1 }
+
+local function next_width(now, step)
+  -- The margin takes a width with the gaps off it, or Omarchy's 0.49, as the step it is.
+  for i = step > 0 and 1 or #WIDTHS, step > 0 and #WIDTHS or 1, step do
+    if (WIDTHS[i] - now) * step > 0.02 then
+      return WIDTHS[i]
+    end
+  end
+  return step > 0 and WIDTHS[1] or WIDTHS[#WIDTHS]
+end
+
+-- Where a monitor has room for windows, in the layout's own pixels.
+local function room(monitor)
+  local width = (monitor.transform or 0) % 2 == 1 and monitor.height or monitor.width
+  local reserved = monitor.reserved or {}
+  local left, right = reserved.left or 0, reserved.right or 0
+  return monitor.x + left, width / monitor.scale - left - right
+end
+
+-- For windows that are not columns. Returns whether the window got closer to the width.
+local function set_width(window, width)
+  local before = window.size.x
+  local function widen(by)
+    hl.dispatch(hl.dsp.window.resize({ x = math.floor(by + 0.5), y = 0, relative = true, window = window }))
+  end
+  -- In a split, "wider" moves the divider to the right, which makes the window on
+  -- that side of it narrower. Then it has to go the other way.
+  for _, way in ipairs({ 1, -1 }) do
+    local by = (width - window.size.x) * way
+    widen(by)
+    if math.abs(width - window.size.x) < math.abs(width - before) - 1 then
+      return true
+    end
+    widen(-by)
+  end
+  return false
+end
+
+function seaglass.step_width(step)
+  return function()
+    local window = hl.get_active_window()
+    if not window or not window.monitor or (window.fullscreen or 0) ~= 0 then
+      return
+    end
+    local column = window.layout and window.layout.name == "scrolling" and window.layout.column
+    if column then
+      hl.dispatch(hl.dsp.layout(string.format("colresize %.5f", next_width(column.width, step))))
+      return
+    end
+
+    local left, width = room(window.monitor)
+    local wanted = next_width(window.size.x / width, step)
+    -- A split can't always give that much. Then go round, as after the last step.
+    if not set_width(window, wanted * width) and not window.floating then
+      set_width(window, (step > 0 and WIDTHS[1] or WIDTHS[#WIDTHS]) * width)
+    end
+    if window.floating then
+      local x = math.max(left, math.min(window.at.x, left + width - window.size.x))
+      hl.dispatch(hl.dsp.window.move({ x = math.floor(x - window.at.x), y = 0, relative = true, window = window }))
+    end
+  end
+end
+
+-- code:21 and code:20 are the = and - keys, as Omarchy names them.
+for _, bind in ipairs({ { "SUPER + code:21", "Next window width", 1 }, { "SUPER + code:20", "Previous window width", -1 } }) do
+  local action = seaglass.step_width(bind[3])
+  -- So that the keybindings menu can run it as well.
+  o.bind_expressions[action] = "seaglass.step_width(" .. bind[3] .. ")"
+  o.rebind(bind[1], bind[2], action)
+end
+
+-- Super by itself opens the Omarchy menu, on release, and only when no other key was
+-- used with it. The command and not { menu = "root" }: that sends the shell a shortcut
+-- that it only acts on when a key goes down. Not consuming, so apps still get Super.
+o.rebind("SUPER + SUPER_L", "Omarchy menu", "omarchy-menu toggle root", { release = true, non_consuming = true })
+o.rebind("SUPER + SUPER_R", nil, "omarchy-menu toggle root", { release = true, non_consuming = true })
+-- Keep this one last: rebinding makes Hyprland look at the keys that are down, so a
+-- reload while Super is held, as Super + L can do, does not open the menu afterwards.
+o.rebind("SUPER + SPACE", "Apps", { ipc = "omarchy.dock.apps" })
 
 -- The title bar: our plugin in titlebar/, which ./install.sh --titlebar builds and
 -- turns on. Without it, Omarchy's own bars stay, on floating windows only.
