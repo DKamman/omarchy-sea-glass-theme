@@ -34,7 +34,7 @@ uniform int targetTF;
 #define SG_UP 1.0             // -1 where gl_FragCoord counts down from the top
 #endif
 #ifndef SG_THICK
-#define SG_THICK 18.0         // thickness of a window's glass: 4 to 48
+#define SG_THICK 6.0          // thickness of a window's glass: 4 to 48
 #endif
 #ifndef SG_DEPTH
 #define SG_DEPTH 1.5          // saturation behind a panel

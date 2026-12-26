@@ -17,8 +17,8 @@ uneven = 1.0
 dents = 1.0
 grain = 1.0
 # How thick the glass of a window is, from 4 to 48. Thicker bends more of what is
-# behind it, is darker and has a wider rim.
-thickness = 18
+# behind it, is darker and has a wider rim. 6 is thin, 18 medium, 40 thick.
+thickness = 6
 # How dark the shadow around the launcher and dropdowns is. Windows have theirs in
 # hyprland.lua. Keep it under 0.33, or Hyprland frosts the shadow too.
 shadow = 0.28

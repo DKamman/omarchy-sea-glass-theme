@@ -33,7 +33,7 @@ What a window looks like follows from its glass having a thickness. The design c
 ### What Hyprland 0.57.2 allows
 
 - **Can:** all of it on windows that are see-through themselves, such as the terminal. The shader gets the window's place, size and corners, and the picture of the whole monitor.
-- **Thickness:** `[glass] thickness` in `theme/shell.toml`, 4 to 48, after `./install.sh`. One value for all windows.
+- **Thickness:** `[glass] thickness` in `theme/shell.toml`, 4 to 48, after `./install.sh`. 6 (thin) is the default; the mockup calls 18 medium and 40 thick. One value for all windows.
 - **Reach:** at most 48 screen pixels around a point, or old picture shows up when only part of the screen is redrawn. That is 48 pixels at scale 1, but 24 at scale 2, so the lens is weaker there. `SG_FARTHEST` keeps to it.
 - **Neighbors:** the shader sees only what is drawn before the window. The color of a window that is drawn later does not reach it.
 - **Cannot:** a lens in the launcher, dropdowns and dock. Hyprland passes the box of the layer they lie on, not of the card. `sgCard2` gives them light and shade in Qt, which cannot see the background. A lens there needs a Hyprland plugin of our own.

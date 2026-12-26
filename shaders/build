@@ -30,7 +30,7 @@ case ${1:-} in
 #define SG_GRAIN $(number "$(value dents 1)" 1 0.1)
 #define SG_POWDER $(number "$(value grain 1)")
 #define SG_REACH $(number "$(value light-reach 1)")
-#define SG_THICK $(number "$(value thickness 18)")
+#define SG_THICK $(number "$(value thickness 6)")
 #define SG_WINDOW_LIGHT $(number "$(value light 0)" $under)"
     while IFS= read -r line; do
       printf '%s\n' "$line"
