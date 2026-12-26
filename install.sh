@@ -41,6 +41,25 @@ glass() { cat "$CHOICE" 2>/dev/null || echo own; }
 our_shader() { grep -qs '^// sea-glass:' "$SHADER"; }
 plugins() { for m in "$REPO"/plugins/*/manifest.json; do basename "$(dirname "$m")"; done; }
 
+# Change shell.json the way Omarchy's own commands do: a new file moved over the old
+# one, so the running shell never reads half a file, and a link to dotfiles stays.
+edit_shell_json() {
+  local target new
+  target=$(readlink -f "$SHELL_JSON")
+  new=$(mktemp "$target.XXXXXX")
+  if ! jq "$@" "$target" >"$new"; then rm -f "$new"; die "could not change $SHELL_JSON; nothing in it was changed"; fi
+  mv "$new" "$target"
+  omarchy-shell -q shell reloadConfig
+}
+# The plugins the running shell does not have on. It answers before it has read them all.
+plugins_off() {
+  local list p
+  list=$(omarchy plugin list --json 2>/dev/null) || list='[]'
+  for p in $(plugins); do
+    jq -e --arg id "$p" 'any(.[]; .id == $id and .enabled)' <<<"$list" >/dev/null 2>&1 || echo "$p"
+  done
+}
+
 # Hyprland answers slowly while it loads something, so don't stop at one missed answer.
 reload_until() {
   hyprctl reload >/dev/null 2>&1 || true
@@ -123,6 +142,7 @@ check() {
   report "icon set" bash "$REPO/icons/install.sh" --check
   for p in $(plugins); do
     report "plugin $p installed" omarchy plugin validate "$PLUGIN_DIR/$p"
+    report "plugin $p turned on" sh -c "omarchy plugin list --json | jq -e 'any(.[]; .id == \"$p\" and .enabled)'"
     [[ $p != seaglass.unlock ]] || continue # only on screen behind the lock
     report "plugin $p on screen" sh -c "hyprctl layers | grep -q '${p/./-}'"
   done
@@ -173,7 +193,7 @@ if [[ ! -f $BACKUP/.done ]]; then
 fi
 
 # -------------------------------------------------------------------- font --
-if ! fc-list :family=Inter | grep -q .; then
+if [[ -z $(fc-list :family=Inter) ]]; then
   say "Installing the Inter font"
   sudo pacman -S --needed --noconfirm inter-font
 fi
@@ -235,10 +255,13 @@ omarchy hyprland corners theme >/dev/null
 say "Installing the shell plugins"
 mkdir -p "$PLUGIN_DIR"
 for p in $(plugins); do
+  omarchy plugin validate "$REPO/plugins/$p" >/dev/null || die "plugin $p is not valid for this Omarchy version"
+  ! diff -rq "$REPO/plugins/$p" "$PLUGIN_DIR/$p" >/dev/null 2>&1 || continue
+  # The running shell watches this folder, but not names that start with a dot.
+  rm -rf "${PLUGIN_DIR:?}/.$p.new"
+  cp -r "$REPO/plugins/$p" "$PLUGIN_DIR/.$p.new"
   rm -rf "${PLUGIN_DIR:?}/$p"
-  cp -r "$REPO/plugins/$p" "$PLUGIN_DIR/$p"
-  omarchy plugin validate "$PLUGIN_DIR/$p" >/dev/null || die "plugin $p is not valid for this Omarchy version"
-  omarchy plugin enable "$p" >/dev/null
+  mv "$PLUGIN_DIR/.$p.new" "$PLUGIN_DIR/$p"
 done
 
 # The dock reads its pins from shell.json. Until you pin something they are only
@@ -251,12 +274,13 @@ fi
 # The theme makes the "opaque" bar fully clear, so its icons stay white; the
 # "clear" setting would pick their colour from the wallpaper. The dock replaces
 # both Omarchy's own dock and the bar's workspace switcher.
-tmp=$(mktemp)
-jq '.bar.background = "opaque"
-  | .bar.layout |= with_entries(.value |= if type == "array" then map(select(.id != "omarchy.workspaces")) else . end)' \
-  "$SHELL_JSON" >"$tmp"
-cat "$tmp" >"$SHELL_JSON"
-rm "$tmp"
+#
+# Plugins are turned on here too, because "omarchy plugin enable" refuses one the
+# running shell has not found yet. The shell reads this list when it restarts below.
+edit_shell_json --argjson ours "$(plugins | jq -R . | jq -s .)" '.bar.background = "opaque"
+  | .bar.layout |= with_entries(.value |= if type == "array" then map(select((.id? // .) != "omarchy.workspaces")) else . end)
+  | .plugins = reduce $ours[] as $id (.plugins // []; if any(.[]; .id? == $id) then . else . + [{id: $id}] end)
+  | if .disabledPlugins then .disabledPlugins -= $ours else . end'
 omarchy dock visibility off >/dev/null
 
 # ------------------------------------------------------------- lock screen --
@@ -312,7 +336,13 @@ say "Applying"
   export OMARCHY_THEME_SKIP_BACKGROUND=1
 omarchy theme set "Sea Glass"
 hyprctl reloadshaders >/dev/null || true
-omarchy restart shell >/dev/null
+omarchy restart shell >/dev/null || say "Omarchy's shell had trouble restarting. If the bar is missing, run: omarchy restart shell"
+for _ in {1..40}; do
+  off=$(plugins_off)
+  [[ -n $off ]] || break
+  sleep 0.5
+done
+[[ -z $off ]] || say "Not running in Omarchy's shell: ${off//$'\n'/, }. Send the output of ./install.sh --check"
 if [[ $retitle == true ]]; then (titlebar on) || say "Skipped: no title bars of our own"; fi
 say "Done. Log out and in once, so the launcher and menus pick up Inter."
 say "Check the result with ./install.sh --check"

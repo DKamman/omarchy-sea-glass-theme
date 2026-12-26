@@ -26,13 +26,6 @@ rm -rf "$HOME/.local/lib/sea-glass"
 say "Restoring your icons"
 bash "$REPO/icons/uninstall.sh" || true
 
-say "Removing the plugins"
-for m in "$REPO"/plugins/*/manifest.json; do
-  p=$(basename "$(dirname "$m")")
-  omarchy plugin disable "$p" >/dev/null 2>&1 || true
-  rm -rf "${PLUGIN_DIR:?}/$p"
-done
-
 GLOW=/usr/local/lib/sea-glass/inset-glow
 if [[ -f ${GLOW%/*}/lock-face ]]; then
   say "Going back to Omarchy's own lock screen (needs sudo)"
@@ -48,13 +41,25 @@ fi
 
 say "Restoring your settings"
 cp "$SHELL_JSON" "$SHELL_JSON.sea-glass" # in case you changed the bar since
-cat "$BACKUP/shell.json" >"$SHELL_JSON"
+target=$(readlink -f "$SHELL_JSON")
+new=$(mktemp "$target.XXXXXX")
+cat "$BACKUP/shell.json" >"$new"
+mv "$new" "$target" # whole, because the shell reads it at once
+omarchy-shell -q shell reloadConfig || true
 if [[ -f $LOOKNFEEL ]]; then sed -i -E 's/^(\s*)-- seaglass: /\1/' "$LOOKNFEEL"; fi
 # Layouts you gave to other workspaces since then stay.
 LAYOUTS="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/workspace-layouts"
 for f in "$BACKUP"/layouts/*.lua; do
   [[ ! -f $f ]] || install -Dm644 "$f" "$LAYOUTS/${f##*/}"
 done
+
+# After the settings, which no longer name them, so the shell has let go of them.
+say "Removing the plugins"
+for m in "$REPO"/plugins/*/manifest.json; do
+  p=$(basename "$(dirname "$m")")
+  rm -rf "${PLUGIN_DIR:?}/$p" "${PLUGIN_DIR:?}/.$p.new"
+done
+
 value=$(saved dock); [[ -z $value ]] || omarchy dock visibility "$value" >/dev/null || true
 value=$(saved transparency); [[ -z $value ]] || omarchy hyprland window transparency "$value" >/dev/null || true
 value=$(saved corners); [[ -z $value ]] || omarchy hyprland corners "$value" >/dev/null || true
@@ -62,7 +67,12 @@ value=$(saved gtk-font); [[ -z $value ]] || gsettings set org.gnome.desktop.inte
 rm -f "$HOME/.config/fontconfig/conf.d/60-sea-glass.conf"
 
 theme=$(saved theme)
-omarchy theme set "${theme:-Tokyo Night}"
+# An install that stopped halfway never set ours. Setting the theme you already have
+# would move Omarchy on to the next wallpaper.
+if [[ $(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null) == "$theme" ]]; then
+  export OMARCHY_THEME_SKIP_BACKGROUND=1
+fi
+omarchy theme set "${theme:-Tokyo Night}" || say "Your old theme could not be set. Choose one in Omarchy's menu"
 SHADER="$HOME/.config/hypr/shaders/acrylicfinish.frag"
 if grep -qs '^// sea-glass:' "$SHADER"; then
   rm "$SHADER"
