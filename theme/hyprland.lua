@@ -46,8 +46,8 @@ hl.config({
   },
   scrolling = {
     column_width = 0.5,
-    -- A window alone on a workspace keeps its own width too, in the middle. With
-    -- this on it always fills the screen, and Super + = would do nothing there.
+    -- With this on, a window alone on a workspace fills the screen whatever its width,
+    -- and Super + = does nothing there. seaglass.fit gives it the full width instead.
     fullscreen_on_one_column = false,
   },
   group = {
@@ -195,6 +195,133 @@ local function set_width(window, width)
   return false
 end
 
+-- A window that is alone on a scrolling workspace gets the full width, until Super + =
+-- gives it another one or a second window joins it. A tag holds the width to go back to
+-- then, in thousandths, or "kept" once a key has set it. Tags survive a reload.
+local ALONE = "seaglass-alone-"
+
+local function alone_tag(window)
+  for _, tag in ipairs(window.tags or {}) do
+    if tag:sub(1, #ALONE) == ALONE then
+      return (tag:sub(#ALONE + 1):gsub("%*$", ""))
+    end
+  end
+end
+
+local function set_alone_tag(window, value)
+  local old = alone_tag(window)
+  if old == value then
+    return
+  end
+  if old then
+    hl.dispatch(hl.dsp.window.tag({ tag = "-" .. ALONE .. old, window = window }))
+  end
+  if value then
+    hl.dispatch(hl.dsp.window.tag({ tag = "+" .. ALONE .. value, window = window }))
+  end
+end
+
+function seaglass.keep_width(window)
+  if alone_tag(window) then
+    set_alone_tag(window, "kept")
+  end
+end
+
+local function colresize(width)
+  hl.dispatch(hl.dsp.layout(string.format("colresize %.5f", width)))
+end
+
+-- "colresize" only reaches the focused window. Resizing reaches any, but there Hyprland
+-- stops a column at the edge of the screen: one in the middle comes halfway each time.
+local function set_column(window, width)
+  if window.active then
+    colresize(width)
+    return
+  end
+  local _, screen = room(window.monitor)
+  for _ = 1, 20 do
+    local layout = window.layout
+    local by = layout and layout.column and (width - layout.column.width) * screen or 0
+    if math.abs(by) < 0.01 then
+      return
+    end
+    hl.dispatch(hl.dsp.window.resize({ x = by, y = 0, relative = true, window = window }))
+  end
+end
+
+-- After a column got narrower the view stays where it was, past empty space or half a
+-- window. It comes back when everything fits for a moment, and then follows the focus.
+-- Only the workspace with the focus can be put right, so the others wait in "stale".
+local stale = {}
+local function look_again()
+  local window = hl.get_active_window()
+  local column = window and window.layout and window.layout.column
+  if column and stale[window.workspace.name] then
+    stale[window.workspace.name] = nil
+    local width = column.width
+    colresize(0.05)
+    colresize(width)
+  end
+end
+
+function seaglass.fit()
+  local workspaces = {}
+  for _, window in ipairs(hl.get_windows()) do
+    local column = window.layout and window.layout.name == "scrolling" and window.layout.column
+    local workspace = window.workspace
+    if column and window.monitor and workspace and workspace.name ~= "special:minimized" then
+      local here = workspaces[workspace.name] or { columns = 0, first = {} }
+      workspaces[workspace.name] = here
+      if not here.first[column.index] then
+        here.first[column.index] = window
+        here.columns = here.columns + 1
+      end
+      here.busy = here.busy or (window.fullscreen or 0) ~= 0
+    elseif not column and alone_tag(window) == "kept" then
+      -- Floating, or in another layout: back here it starts at the full width again.
+      set_alone_tag(window, nil)
+    end
+  end
+  for name, here in pairs(workspaces) do
+    for _, window in pairs(here.busy and {} or here.first) do
+      local tag = alone_tag(window)
+      if here.columns > 1 then
+        set_alone_tag(window, nil)
+        if tonumber(tag) then
+          set_column(window, tonumber(tag) / 1000)
+          stale[name] = true
+        end
+      elseif tag ~= "kept" then
+        if not tag then
+          set_alone_tag(window, string.format("%d", math.floor(window.layout.column.width * 1000 + 0.5)))
+        end
+        set_column(window, 1)
+      end
+    end
+  end
+  look_again()
+end
+
+-- Most of these come before the window is in or out of the layout.
+local function fit_soon()
+  hl.timer(seaglass.fit, { type = "oneshot", timeout = 1 })
+end
+hl.on("window.open", seaglass.fit)
+for _, event in ipairs({ "window.close", "window.destroy", "window.fullscreen", "window.update_state", "config.reloaded" }) do
+  hl.on(event, fit_soon)
+end
+hl.on("window.move_to_workspace", function(window)
+  if alone_tag(window) == "kept" then
+    set_alone_tag(window, nil)
+  end
+  fit_soon()
+end)
+hl.on("window.active", function()
+  if next(stale) then
+    fit_soon()
+  end
+end)
+
 function seaglass.step_width(step)
   return function()
     local window = hl.get_active_window()
@@ -203,7 +330,8 @@ function seaglass.step_width(step)
     end
     local column = window.layout and window.layout.name == "scrolling" and window.layout.column
     if column then
-      hl.dispatch(hl.dsp.layout(string.format("colresize %.5f", next_width(column.width, step))))
+      seaglass.keep_width(window)
+      colresize(next_width(column.width, step))
       return
     end
 
@@ -334,6 +462,14 @@ end
 
 -- Omarchy sets up its bars after the theme and your own files, so ours follow that.
 local found, modes = pcall(require, "default.hypr.workspace-modes")
+if found and o.workspace_mode then
+  -- Super + L gives a workspace new columns.
+  local workspace_mode = o.workspace_mode
+  o.workspace_mode = function(...)
+    workspace_mode(...)
+    fit_soon()
+  end
+end
 if found and modes.apply then
   local apply = modes.apply
   modes.apply = function(...)

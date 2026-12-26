@@ -60,7 +60,7 @@ cd omarchy-sea-glass-theme
 
 - The menu opens when you let go of Super, and not if you used another key, a click or the wheel with it.
 - The widths work in every layout. In the tiling layout a window next to another can't fill the screen; it then gets as wide as it can.
-- A window alone on a workspace keeps its own width, in the middle, as in Niri. To let it always fill the screen, put `hl.config({ scrolling = { fullscreen_on_one_column = true } })` in `~/.config/hypr/looknfeel.lua`. The keys then do nothing for a window that is alone.
+- A window alone on a workspace opens at the full width. Super+= and Super+- can still give it another one. When a second window joins it, it goes back to the width it had, half the screen for a new one; a width you set with the keys stays.
 - The first install sets aside a default layout you had chosen, and `./uninstall.sh` puts it back. A default you choose afterwards, in Omarchy's menu, stays through updates.
 - All of this is in `theme/hyprland.lua`, so another theme has Omarchy's keys and layout again. Your own `~/.config/hypr/bindings.lua` loads later: use `o.rebind` there to change a key.
 
