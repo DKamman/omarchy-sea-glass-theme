@@ -118,7 +118,7 @@ check() {
   report "theme files" test -f "$THEME_DIR/hyprland.lua"
   echo "Layout of workspaces without one of their own: $(omarchy hyprland workspace layout default)"
   report "font Inter" sh -c 'fc-list :family=Inter | grep -q .'
-  report "font rule for the shell" test -f "$FONT_RULE"
+  report "the shell's text in Inter" sh -c "fc-match -f '%{family[0]}' monospace:prgname=quickshell | grep -qx Inter"
   echo "Glass: $(glass)"
   if [[ $(glass) == own ]]; then
     report "glass shader for Hyprland" our_shader
@@ -344,5 +344,5 @@ for _ in {1..40}; do
 done
 [[ -z $off ]] || say "Not running in Omarchy's shell: ${off//$'\n'/, }. Send the output of ./install.sh --check"
 if [[ $retitle == true ]]; then (titlebar on) || say "Skipped: no title bars of our own"; fi
-say "Done. Log out and in once, so the launcher and menus pick up Inter."
+say "Done."
 say "Check the result with ./install.sh --check"
