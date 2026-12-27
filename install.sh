@@ -26,6 +26,7 @@ FACE=/usr/local/lib/sea-glass/lock
 HOOK=/etc/pacman.d/hooks/sea-glass.hook
 CARD=/usr/local/lib/sea-glass/card.frag.qsb
 SHADER="$HOME/.config/hypr/shaders/acrylicfinish.frag"
+BLUR="$HOME/.config/hypr/shaders/blur2.frag"
 CHOICE="$HOME/.config/sea-glass/glass"
 TITLEBAR="$HOME/.local/lib/sea-glass/titlebar.so"
 TITLEBAR_CHOICE="$HOME/.config/sea-glass/titlebar"
@@ -39,6 +40,7 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 hyprland_version() { hyprctl version -j | jq -r .version; }
 glass() { cat "$CHOICE" 2>/dev/null || echo own; }
 our_shader() { grep -qs '^// sea-glass:' "$SHADER"; }
+our_blur() { grep -qs '^// Sea Glass:' "$BLUR"; }
 plugins() { for m in "$REPO"/plugins/*/manifest.json; do basename "$(dirname "$m")"; done; }
 
 # Change shell.json the way Omarchy's own commands do: a new file moved over the old
@@ -122,6 +124,7 @@ check() {
   echo "Glass: $(glass)"
   if [[ $(glass) == own ]]; then
     report "glass shader for Hyprland" our_shader
+    report "lighter blur for Hyprland" cmp -s "$REPO/shaders/blur2.frag" "$BLUR"
     report "Hyprland uses it" sh -c "hyprctl getoption decoration:blur:variant | grep -q acrylic"
     report "light for the launcher, dropdowns and dock" test -f "$CARD"
   fi
@@ -219,9 +222,12 @@ elif [[ $(glass) == own ]]; then
   [[ ! -f $HOME/.config/omarchy/shell.toml ]] || tomls+=("$HOME/.config/omarchy/shell.toml")
   "$REPO/shaders/build" hyprland "$scale" "${tomls[@]}" >"$SHADER.new"
   mv "$SHADER.new" "$SHADER"
+  # A lighter step of Hyprland's blur. The glass works without it, so your own stays.
+  if [[ ! -f $BLUR ]] || our_blur; then install -m644 "$REPO/shaders/blur2.frag" "$BLUR"; fi
 else
   own=false
   if our_shader; then rm "$SHADER"; fi
+  if our_blur; then rm "$BLUR"; fi
 fi
 if [[ $own == false ]]; then
   # Frost lets white pages through as they are, so it needs a denser glass.
