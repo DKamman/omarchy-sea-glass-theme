@@ -19,9 +19,10 @@ if own_glass then
   blur.size = 6
   blur.passes = 4
   blur.vibrancy = 0.5
-  -- Our shader has its own bend. This tells Hyprland how far it reads around a
-  -- pixel, so it redraws enough when something behind the glass moves.
-  blur.acrylic = { refraction = 48, clarity = 0 } -- 48 is the most it takes
+  -- Our shader has its own bend. Hyprland redraws refraction pixels more around every
+  -- change, 2.5 times over, so each letter typed costs more. It already takes 180 for
+  -- this blur, which spreads 120; the 47 our shader reads around a pixel fit in there.
+  blur.acrylic = { refraction = 0, clarity = 0 }
 else
   blur.variant = "frost"
   blur.size = 8

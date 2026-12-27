@@ -74,6 +74,8 @@ if [[ $(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null) == "$th
 fi
 omarchy theme set "${theme:-Tokyo Night}" || say "Your old theme could not be set. Choose one in Omarchy's menu"
 SHADER="$HOME/.config/hypr/shaders/acrylicfinish.frag"
+BLUR="$HOME/.config/hypr/shaders/blur2.frag"
+if grep -qs '^// Sea Glass:' "$BLUR"; then rm "$BLUR"; fi
 if grep -qs '^// sea-glass:' "$SHADER"; then
   rm "$SHADER"
   rmdir "${SHADER%/*}" 2>/dev/null || true
