@@ -365,11 +365,11 @@ o.rebind("SUPER + SUPER_R", nil, "omarchy-menu toggle root", { release = true, n
 -- reload while Super is held, as Super + L can do, does not open the menu afterwards.
 o.rebind("SUPER + SPACE", "Apps", { ipc = "omarchy.dock.apps" })
 
--- The title bar: our plugin in titlebar/, which ./install.sh --titlebar builds and
+-- The title bar: our plugin in titlebar/, which ./install.sh builds and
 -- turns on. Without it, Omarchy's own bars stay, on floating windows only.
 local HOME = os.getenv("HOME")
 local TITLEBAR = HOME .. "/.local/lib/sea-glass/titlebar.so"
--- "on", or the one session that is trying it out.
+-- "on", "off", or the one session that is trying it out.
 local TITLEBAR_CHOICE = HOME .. "/.config/sea-glass/titlebar"
 -- A plugin that crashes takes Hyprland along, at every login. So this file names the
 -- session that is loading it, and goes once that session has run for a while. Left

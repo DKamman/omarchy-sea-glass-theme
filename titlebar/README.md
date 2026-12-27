@@ -1,6 +1,6 @@
 # Title bars
 
-A Hyprland plugin that puts a bar on every window and makes bar and app one pane of glass. `./install.sh --titlebar try` builds and loads it; the settings, colors and buttons are in `theme/hyprland.lua`. It has run in Hyprland 0.57.2 in a virtual machine, on one screen at scale 1.
+A Hyprland plugin that puts a bar on every window and makes bar and app one pane of glass. `./install.sh` builds and loads it; the settings, colors and buttons are in `theme/hyprland.lua`. It has run in Hyprland 0.57.2 in a virtual machine, on one screen at scale 1.
 
 It starts from [omarchy-hyprland-titlebars](https://github.com/omacom/omarchy-hyprland-titlebars) (commit a8a19d7), which Omarchy 4.6.3 uses for its own bars. That one is a fork of [hyprbars](https://github.com/hyprwm/hyprland-plugins/tree/main/hyprbars). Their licenses are in `LICENSE` (BSD, hyprbars) and `LICENSE.MIT` (Omarchy).
 

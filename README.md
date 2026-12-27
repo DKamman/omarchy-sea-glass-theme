@@ -2,7 +2,7 @@
 
 A frosted sea glass look for [Omarchy](https://omarchy.org), with its own dock. This one repo installs and sets up everything: the theme, the shell plugins, the UI font, and later the apps.
 
-> **Status:** first version, not yet run on a real Omarchy machine. The windows, the glass and the title bars did run in Hyprland 0.57.2 in a virtual machine. Make a snapshot with `omarchy snapshot create` before you install.
+> **Status:** first version. It installs and runs on a real Omarchy machine; the title bars were tried in Hyprland 0.57.2 in a virtual machine. Make a snapshot with `omarchy snapshot create` before you install.
 
 ## Install
 
@@ -13,7 +13,6 @@ git clone https://github.com/DKamman/omarchy-sea-glass-theme
 cd omarchy-sea-glass-theme
 ./install.sh            # install or update
 ./install.sh --check    # report what is and isn't in place
-./install.sh --titlebar try   # title bars, until you log out
 ./uninstall.sh          # restore the settings you had
 ```
 
@@ -23,7 +22,7 @@ cd omarchy-sea-glass-theme
 - **Wallpapers.** Sea glass in teal, and a second one in red. Super+Ctrl+Space switches between them.
 - **Windows.** 10px macOS-like corners, no gap at the screen edge, 4px between windows.
 - **Scrolling layout** as the default. Super+L still gives a single workspace another layout. See below.
-- **Title bars**, if you turn them on. One on every window, tiled ones too, with minimize, tile or float, maximize and close. Bar and app are one pane of glass. See below.
+- **Title bars.** One on every window, tiled ones too, with minimize, tile or float, maximize and close. Bar and app are one pane of glass. See below.
 - **Bar.** No background, white icons, and a dark gradient behind it.
 - **Dock.** A button for all apps, then your pinned apps, then a group per workspace with its open apps. Click a group to go to that workspace and an app to go to its window. The shape under a workspace's number is its layout, as in Omarchy's own switcher: a square tiles, a circle scrolls, a triangle floats. Click it on the workspace you are on for the next layout, the same as Super+L. Right-click an app to pin it, unpin it, or close its window. The pins are the ones from Omarchy's own dock. The dock hides when windows are open; touch the bottom edge to bring it back. A minimized window (Super+M) stays there, dimmed, with the workspace it came from; click it to get it back.
 - **Icons.** Our own drawings for the file manager, browser and terminal; other apps keep Omarchy's icons, in this theme's colors. See `icons/`.
@@ -77,17 +76,17 @@ The installer adds one marked block to `/usr/share/omarchy/shell/plugins/lock/Lo
 
 ## Title bars, and what to do if they go wrong
 
-They are drawn by a plugin that runs inside Hyprland. A fault in it takes your whole session along, so the installer leaves them off until you ask:
+They are drawn by a plugin that runs inside Hyprland. `./install.sh` builds it and turns it on. A fault in it takes your whole session along, so save your work before you install. There is always a way back:
 
 ```bash
-./install.sh --titlebar try   # build and load, only until you log out
-./install.sh --titlebar on    # keep them
 ./install.sh --titlebar off   # back to Omarchy's own, on floating windows only
+./install.sh --titlebar on    # ours again
+./install.sh --titlebar try   # ours, only until you log out
 ```
 
-- **After `try`** a new login is always without them.
-- **After `on`** they stay off by themselves if Hyprland stops within 10 seconds of loading them.
-- **By hand**, also from a TTY (Ctrl+Alt+F3): `rm ~/.config/sea-glass/titlebar`, then log in again.
+- **`off` stays off**, also when you install again.
+- **If Hyprland stops within 10 seconds** of loading them, they stay off by themselves.
+- **If you can't get into your desktop**, open a TTY (Ctrl+Alt+F3), log in, run `echo off > ~/.config/sea-glass/titlebar`, and log in to the desktop again.
 - **After a Hyprland update** they have to be built again: log out and in, then `./install.sh`. Until then you have Omarchy's own.
 - Super+F, the full screen without bars, has no title bar either. The button in the bar fills the workspace and keeps it.
 
